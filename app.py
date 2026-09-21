@@ -116,11 +116,11 @@ def login():
     if request.method == "POST":
         password = request.form.get("password", "")
         # DASHBOARD_PASS is Tiff's, ADMIN_PASS is JP's (the kill switch canary, 2026-09-21).
-        # Both open the same session and nothing records which one was used.
+        # Both open the same session; the login row records which tier matched.
         accepted = [p for p in (os.getenv("DASHBOARD_PASS"), os.getenv("ADMIN_PASS")) if p]
         if password in accepted:
             session["logged_in"] = True
-            device_id.record("login")
+            device_id.record("login", {"pw": "admin" if password == os.getenv("ADMIN_PASS") else "dashboard"})
             return redirect(url_for("index"))
         return Response(
             LOGIN_PAGE.replace("{error}", '<div class="error">Invalid password</div>'),
