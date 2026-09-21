@@ -115,7 +115,10 @@ LOGIN_PAGE = """<!DOCTYPE html>
 def login():
     if request.method == "POST":
         password = request.form.get("password", "")
-        if os.getenv("DASHBOARD_PASS") and password == os.getenv("DASHBOARD_PASS"):
+        # DASHBOARD_PASS is Tiff's, ADMIN_PASS is JP's (the kill switch canary, 2026-09-21).
+        # Both open the same session and nothing records which one was used.
+        accepted = [p for p in (os.getenv("DASHBOARD_PASS"), os.getenv("ADMIN_PASS")) if p]
+        if password in accepted:
             session["logged_in"] = True
             device_id.record("login")
             return redirect(url_for("index"))
