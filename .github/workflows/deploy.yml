@@ -1,0 +1,34 @@
+name: Deploy to twyhetzner
+
+# A push to main fast-forwards this repo's checkout on twyhetzner and restarts
+# its service. The key's forced command on the box decides what runs
+# (/root/twy/ops/bin/twy-deploy, mapped in /root/twy/ops/deploy.toml); this
+# job sends nothing but the connection.
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-twyhetzner
+  cancel-in-progress: false
+
+permissions: {}
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Fast-forward checkout and restart services
+        env:
+          KEY: ${{ secrets.TWY_DEPLOY_KEY }}
+          HOST: ${{ secrets.TWY_DEPLOY_HOST }}
+          KNOWN_HOSTS: ${{ secrets.TWY_DEPLOY_KNOWN_HOSTS }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+          ssh -i ~/.ssh/deploy_key -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o BatchMode=yes "twydeploy@$HOST"
